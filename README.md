@@ -8,12 +8,13 @@
 
 - **Home page** with a clean, minimal landing experience
 - **Game catalogue** with a responsive card grid
-- **Search** games by title (live client-side filtering)
+- **Search** games by title
 - **Filter** by category and platform
 - **Sort** by title, Metacritic score, or release date (ascending/descending)
 - **Hover previews** on game cards showing cover art and a short description
+- **Related games** on each detail page, from the same categories
 - **Game detail pages** with full info: studio, platforms, release date, description, Metacritic score & link
-- **Django Admin** panel for managing all data (games, studios, platforms, categories)
+- **Django Admin** panel with search, filters and cover thumbnails for games, studios, platforms and categories
 - **Dark/light theme** support via CSS variables
 - Deployed on **PythonAnywhere**
 
@@ -25,7 +26,7 @@
 |-----------|----------------------|
 | Backend   | Python 3 / Django 5  |
 | Database  | SQLite               |
-| Frontend  | HTML, CSS, Vanilla JS |
+| Frontend  | Django templates and forms, CSS |
 | Media     | Django media file handling |
 | Hosting   | PythonAnywhere       |
 
@@ -50,7 +51,7 @@
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-username/GameVault.git
+git clone https://github.com/courierrrrr/GameVault.git
 cd GameVault
 
 # Create and activate a virtual environment
@@ -58,7 +59,10 @@ python -m venv venv
 source venv/bin/activate  # Windows: venv\Scripts\activate
 
 # Install dependencies
-pip install django pillow python-dotenv
+pip install -r requirements.txt
+
+# Settings: copy the example and set your own secret key
+cp .env.example .env
 
 # Apply database migrations
 python manage.py migrate
@@ -68,6 +72,9 @@ python manage.py createsuperuser
 
 # Run the development server
 python manage.py runserver
+
+# Run the tests
+python manage.py test game
 ```
 
 ## Usage

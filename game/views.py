@@ -1,60 +1,53 @@
-from re import search
-from urllib import request
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import get_object_or_404, render
+
+from .forms import GameFilterForm
+from .models import Game
+
+HOME_GAME_COUNT = 6
 
 
-import game
-from .models import Game, Studio, Platform, Categories
-from django.db.models import Q
+def games_queryset():
+    return Game.objects.select_related("studio").prefetch_related("platform", "categories")
+
 
 def home(request):
-    games = Game.objects.all()[:6]
-    return render(request, 'game/home.html', {'games': games})
+    games = games_queryset().order_by("-release_date")[:HOME_GAME_COUNT]
+    return render(request, "game/home.html", {
+        "games": games,
+        "game_count": Game.objects.count(),
+    })
+
 
 def about(request):
-    return render(request, 'game/about.html', {})
-    
+    return render(request, "game/about.html")
+
+
 def game_list(request):
-    games = Game.objects.all()
-    search = request.GET.get('search', '')
-    
-    if search:
-        games = games.filter(title__icontains=search)
-    category_id = request.GET.get('category', '')
-    
-    if category_id:
-        games = games.filter(categories__id=category_id)
-    platform_id = request.GET.get('platform', '')
-    
-    if platform_id:
-        games = games.filter(platform__id=platform_id) 
-    
-    sort = request.GET.get('sort', '')
-    
-    if sort == 'title_asc':
-        games = games.order_by('title')
-    elif sort == 'title_desc':
-        games = games.order_by('-title')
-    elif sort == 'rating_asc':
-        games = games.order_by('metacritic_score')
-    elif sort == 'rating_desc':
-        games = games.order_by('-metacritic_score')
-    elif sort == 'release_date_asc':
-        games = games.order_by('release_date')
-    elif sort == 'release_date_desc':
-        games = games.order_by('-release_date')
-    
-    games = games.distinct()
+    form = GameFilterForm(request.GET or None)
+    games = form.filter(games_queryset())
+    filters = form.active_filters()
 
-    categories = Categories.objects.all()
-    platforms = Platform.objects.all()
+    count = len(games)
+    summary = f"{count} game{'s' if count != 1 else ''}"
+    if filters:
+        summary += " matching " + ", ".join(filters)
 
-    return render(request, 'game/game_list.html', {
-    'games': games,
-    'categories': categories,
-    'platforms': platforms,})
+    return render(request, "game/game_list.html", {
+        "form": form,
+        "games": games,
+        "summary": summary,
+        "has_filters": bool(filters),
+    })
+
 
 def game_detail(request, pk):
-    game = get_object_or_404(Game, pk=pk)
-    return render(request, 'game/game_detail.html', {'game': game})
-
+    game = get_object_or_404(games_queryset(), pk=pk)
+    related = (games_queryset()
+               .filter(categories__in=game.categories.all())
+               .exclude(pk=game.pk)
+               .distinct()[:4])
+    return render(request, "game/game_detail.html", {
+        "game": game,
+        "rows": game.detail_rows(),
+        "related": related,
+    })
